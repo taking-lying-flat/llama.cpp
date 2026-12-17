@@ -10109,19 +10109,20 @@ static void ggml_compute_forward_ssm_conv_t(
             // {d_conv - 1 + n_t, d_inner, n_seqs}
             // sliding window
             const T * s = (const T *) ((const char *) src0->data + ir0*(src0->nb[1]) + i2*(src0->nb[0]) + i3*(src0->nb[2])); // {d_conv, d_inner, n_s}
-            const float * c = (const float *) ((const char *) src1->data + ir0*(src1->nb[1])); // {d_conv, d_inner}
             T * x = (T *) ((char *) dst->data + ir0*(dst->nb[0]) + i2*(dst->nb[1]) + i3*(dst->nb[2])); // {d_inner, n_t, n_s}
 
             // TODO: transpose the output for smaller strides for big batches?
             // d_inner
             for (int i1 = 0; i1 < ir; ++i1) {
+                const float * c = (const float *) ((const char *) src1->data + (ir0 + i1)*src1->nb[1]);
+
                 // rowwise dot product
                 // NOTE: not using ggml_vec_dot_f32, because its sum is in double precision
                 float sumf = 0.0f;
 
                 // d_conv
                 for (int i0 = 0; i0 < nc; ++i0) {
-                    sumf += type_conversion_table<T>::to_f32(s[i0 + i1*ncs]) * c[i0 + i1*nc];
+                    sumf += type_conversion_table<T>::to_f32(s[i0 + i1*ncs]) * c[i0];
                 }
                 x[i1] = type_conversion_table<T>::from_f32(sumf);
             }
